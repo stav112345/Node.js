@@ -1,3 +1,6 @@
+//תרגיל2 
+//מגישים - סתיו יקר ודניאל ברששת
+
 const express = require('express');
 const path = require('path')
 const app = express();
@@ -8,7 +11,6 @@ const port = 3000;
 app.use(req);
 
 
-
 //מידל של אדמין
 const Admin = (req, res, next) => {
   if (req.query.user !== 'admin') {
@@ -17,6 +19,7 @@ const Admin = (req, res, next) => {
   next();
 };
 
+//דף בית לכולם
 app.get('/', (req, res) => {
   res.send('ברוכים הבאים לדף הבית');
 });
@@ -26,6 +29,7 @@ app.get('/admin',Admin, (req, res) => {
   res.send('ברוכים הבאים לדף הניהול');
 });
 
+//דף ראשי ציבורי ללא סינון משתמש
 app.get('/public', (req, res) => {
   res.send('זהו דף ציבורי');
 });
