@@ -8,7 +8,7 @@ const session = require('express-session');
 
 const db = dbSingleton.getConnection();
 
-// תרגיל 1
+// תרגיל 1 - כניסת משתמש למערכת (Login(
 //בדיקת פרטי המשתמש מול DB תוך שימוש ב- bcrypt. לאחר כניסה מוצלחת יש לשמור ב - Session את פרטי
 //הזיהוי של המשתמש ואת סוג המשתמש.
 router.post('/login', async (req, res) => {
@@ -44,7 +44,7 @@ router.post('/login', async (req, res) => {
     });
 });
 
-// תרגיל 10
+// תרגיל 10 - LOGOUT
 //לאחר יציאה מהמערכת המשתמש לא יוכל לבצע פעולות הדורשות כניסה למערכת
 router.post('/logout', (req, res) => {
     try {

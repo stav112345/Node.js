@@ -7,7 +7,7 @@ const ProductRoutes = require('./route/products');
 const shoppingBasketRoutes = require('./route/shoppingBasket');
 const session = require('express-session');
 
-// תרגיל 11
+// תרגיל 11 - יציאה
 //יש להגדיר תוקף של 5 דקות ל- Cookie ולבדוק את התנהגות המערכת לאחר סיום התוקף.
 app.use(session({
     secret: 'LAB6_secret_key',

@@ -8,7 +8,7 @@ const session = require('express-session');
 
 const db = dbSingleton.getConnection();
 
-//תרגיל 2
+//תרגיל 2 - הצגת רשימת מוצרים
 //קבלת רשימת המוצרים הקיימים.
 router.get('/list', async (req, res) => {
     const query = 'SELECT * FROM products';

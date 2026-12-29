@@ -6,7 +6,7 @@ const dbSingleton = require('../dbSingleton');
 
 const db = dbSingleton.getConnection();
 
-// תרגיל 3
+// תרגיל 3 - הצגת סל קניות
 //הצגת רשימת המוצרים הנמצאים בסל הקניות של המשתמש. עבור כל מוצר יש להציג את שם המוצר, מחיר ליחידה,
 //כמות בסל ומחיר כולל עבור הכמות שנבחרה .
 
@@ -26,8 +26,8 @@ router.get('/list', async (req, res) => {
     res.json(formattedBasket);
 });
 
-// תרגיל 4
-//יש להתחשב בכמות המוצרים הקיימת במלאי ובכמות של אותו מוצר שכבר נמצאת בסל הקניות.
+// תרגיל 4 - הוספת מוצר לסל
+//יש להתחשב בכמות המוצרים הקיימת במלאי ובכמות של אותו מוצר שכבר נמצאת בסל הקניות. הוספת מוצר
 router.post('/add', (req, res) => {
     try {
         if (!req.session.user) {
@@ -92,7 +92,7 @@ router.post('/add', (req, res) => {
     }
 });
 
-// תרגיל 5
+// תרגיל 5 - עדכון כמות של מוצר בסל
 //שינוי כמות של מוצר הנמצא בסל הקניות בהתאם לכמות הקיימת במלאי .
 router.put('/update', (req, res) => {
     try {
@@ -150,7 +150,7 @@ router.put('/update', (req, res) => {
     }
 });
 
-// תרגיל 6
+// תרגיל 6 - מחיקת מוצר מהסל
 //מחיקת מוצר מסל הקניות של המשתמש.
 router.delete('/remove/:productId', (req, res) => {
     try {
@@ -186,42 +186,41 @@ router.delete('/remove/:productId', (req, res) => {
     }
 });
 
+
+
 // תרגיל 7
 //חישוב המחיר הכולל של המוצרים הנמצאים בסל הקניות. מחירי המוצרים יתקבלו מהטבלה המתאימה.
 router.get('/total', (req, res) => {
     try {
         if (!req.session.user) {
-            return res.status(401).json({ message: 'user is NOT logged in' });
+            return res.status(401).json({ message: 'User is NOT logged in' });
         }
 
-        const basket = req.session.basket || [];
-
-        if (basket.length === 0) {
-            return res.status(200).json({ totalAmount: 0 });
+        const basket = req.session.basket;
+        if (!basket || basket.length === 0) {
+            return res.status(200).json("הסל ריק");
         }
 
         const productIds = basket.map(item => item.productId);
-        const placeholders = productIds.map(() => '?').join(',');
-        const query = `SELECT id, price FROM products WHERE id IN (${placeholders})`;
+        const query = 'SELECT id, price FROM products WHERE id IN (?)';
 
-        db.query(query, productIds, (err, results) => {
+        db.query(query, [productIds], (err, results) => {
             if (err) {
                 console.error('Error querying product prices:', err);
                 return res.status(500).json({ message: 'Error on server.' });
             }
 
-            let totalAmount = 0;
+            try {
+                const priceMap = new Map(results.map(p => [p.id, Number(p.price)]));
+                const totalAmount = basket.reduce((sum, item) => {
+                    return sum + (priceMap.get(item.productId) || 0) * item.quantity;
+                }, 0);
 
-            basket.forEach(item => {
-                const productFromDb = results.find(p => p.id === item.productId);
-                if (productFromDb) {
-                    totalAmount += Number(productFromDb.price) * item.quantity;
-                }
-            });
-
-            return res.status(200).json({
-                totalAmount: Number(totalAmount.toFixed(2))
-            });
+                return res.status(200).json({ totalAmount: Number(totalAmount.toFixed(2)) });
+            } catch (calcError) {
+                console.error('Error calculating total:', calcError);
+                return res.status(500).json({ message: 'Error calculating total.' });
+            }
         });
     } catch (error) {
         console.error('Unexpected error:', error);
@@ -229,24 +228,31 @@ router.get('/total', (req, res) => {
     }
 });
 
-// תרגיל 8
-//חישוב סכום הקנייה לאחר הנחה של .10% פעולה זו מותרת למשתמשים מסוג VIP בלבד. חובה להשתמש ב-
-//Middleware לבדיקת הרשאות.
-//middleware  - מפה
-const requireVip = (req, res, next) => {
+// תרגיל 8 - קבלת הנחה
+// חישוב סכום הקנייה לאחר הנחה של 10%. פעולה זו מותרת למשתמשים מסוג VIP בלבד.
+// חובה להשתמש ב-Middleware לבדיקת הרשאות.
+//middleware - בודק אם VIP או לא
+// תרגיל 8 - קבלת הנחה
+// חישוב סכום הקנייה לאחר הנחה של 10%. פעולה זו מותרת למשתמשים מסוג VIP בלבד.
+// חובה להשתמש ב-Middleware לבדיקת הרשאות.
+
+// middleware - בודק אם מחובר ואם VIP
+// תרגיל 8 - קבלת הנחה
+// חישוב סכום הקנייה לאחר הנחה של 10%. פעולה זו מותרת למשתמשים מסוג VIP בלבד.
+// חובה להשתמש ב-Middleware לבדיקת הרשאות.
+
+// middleware - בודק אם מחובר ואם VIP
+const CheckUserOrVip = (req, res, next) => {
     if (!req.session.user) {
         return res.status(401).json({ message: 'user is NOT logged in' });
     }
-
     if (req.session.user.role !== 'vip') {
-        return res.status(403).json({ message: 'Access denied. VIP users only.' });
+        return res.status(403).json({ message: 'user is NOT a vip' });
     }
-
     next();
 };
-//עד לפה
 
-router.get('/discount', requireVip, (req, res) => {
+router.get('/discount', CheckUserOrVip, (req, res) => {
     try {
         const basket = req.session.basket || [];
 
@@ -259,13 +265,12 @@ router.get('/discount', requireVip, (req, res) => {
         }
 
         const productIds = basket.map(item => item.productId);
-        const placeholders = productIds.map(() => '?').join(',');
-        const query = `SELECT id, price FROM products WHERE id IN (${placeholders})`;
+        const query = 'SELECT id, price FROM products WHERE id IN (?)';
 
-        db.query(query, productIds, (err, results) => {
+        db.query(query, [productIds], (err, results) => {
             if (err) {
-                console.error('Error querying product prices:', err);
-                return res.status(500).json({ message: 'Error on server.' });
+                console.error('product prices Error', err);
+                return res.status(500).json({ message: 'Error.' });
             }
 
             let originalTotal = 0;
@@ -287,29 +292,21 @@ router.get('/discount', requireVip, (req, res) => {
             });
         });
     } catch (error) {
-        console.error('Unexpected error:', error);
-        return res.status(500).json({ message: 'Internal server error.' });
+        console.error('ERROR', error);
+        return res.status(500).json({ message: 'server error.' });
     }
 });
-
-// תרגיל 9
-//מחיקת כל המוצרים מסל הקניות של המשתמש, ללא יציאה מהמערכת.
-router.delete('/clear', (req, res) => {
-    try {
-        if (!req.session.user) {
-            return res.status(401).json({ message: 'user is NOT logged in' });
-        }
-
+// תרגיל 9 - ריקון סל הקניות
+// מחיקת כל המוצרים מסל הקניות של המשתמש, ללא יציאה מהמערכת.
+router.delete('/emptyBasket',(req, res) => {
+    if (!req.session.user) 
+        return res.status(401).json({ message: 'user is NOT logged in' });
         req.session.basket = [];
-
         return res.status(200).json({
             message: 'Basket cleared successfully.',
-            basket: req.session.basket
         });
-    } catch (error) {
-        console.error('Unexpected error:', error);
-        return res.status(500).json({ message: 'Internal server error.' });
-    }
-});
+        
+})
+
 
 module.exports = router;
